@@ -1,95 +1,117 @@
 # Pencatat Keuangan Harian
 
-Buku keuangan pribadi untuk mencatat pemasukan dan pengeluaran dalam Rupiah. Aplikasi berjalan di komputer sendiri dengan PHP native, PDO, dan MySQL. Font, ikon, grafik, CSS, dan JavaScript tersedia secara lokal.
+Buku keuangan pribadi dengan tampilan Liquid Glass. Buka di browser, isi saldo awal, lalu catat pemasukan dan pengeluaran dalam Rupiah. Aplikasi mulai kosong. Semua aset disediakan di folder ini dan dapat digunakan offline setelah kunjungan pertama selesai.
 
-## Menjalankan di Laragon
+## Menjalankan di komputer
 
-1. Pastikan folder aplikasi berada di `C:\laragon\www\keuangan-harian`. Ketika folder dibuka, Anda akan langsung melihat `index.php`, `install.php`, dan `config.php`.
-2. Buka Laragon dan klik **Start All**. Tunggu sampai Apache atau Nginx serta MySQL aktif. Aplikasi ini diuji dengan PHP 8.3 dan MySQL 8.4. Gunakan PHP 8.1 atau lebih baru dengan ekstensi `pdo_mysql` dan `mbstring`.
-3. Buka [halaman instalasi melalui localhost](http://localhost/keuangan-harian/install.php). Jika fitur **Auto virtual hosts** aktif, Anda juga bisa memakai [alamat .test](http://keuangan-harian.test/install.php). Klik **Reload** pada Laragon jika alamat baru belum terdaftar.
-4. Centang **Isi data contoh** jika ingin mencoba delapan transaksi bulan ini. Biarkan kosong untuk mulai mencatat keuangan sendiri.
-5. Klik **Pasang buku keuangan**. Tunggu hingga ringkasan terbuka. Pemasang membuat database dan tabel secara otomatis.
-6. Untuk pemakaian berikutnya, buka [dashboard](http://localhost/keuangan-harian/). Membuka dashboard sebelum pemasangan pertama akan membawa Anda ke pemasang.
+**Dengan Laragon**
 
-Jika pemasangan gagal, periksa status MySQL di Laragon dan cocokkan pengaturan di bawah ini. Akun pemasang perlu hak membuat database dan tabel. Untuk pesan teknis, buka log kesalahan PHP atau Apache melalui Laragon.
+1. Pastikan `index.html` berada di `C:\laragon\www\keuangan-harian`.
+2. Jalankan Apache atau Nginx dari Laragon. Aplikasi hanya memerlukan server berkas statis.
+3. Buka [Pencatat Keuangan Harian di localhost](http://localhost/keuangan-harian/).
+4. Buka **Pengaturan**, isi **Saldo awal**, lalu klik **Simpan pengaturan**. Pilih **Tambah transaksi** untuk mulai mencatat.
 
-## Mengganti pengaturan database
+**Dengan Python**
 
-Buka `config.php` dengan editor teks. Pengaturan awal menggunakan host `127.0.0.1`, port `3306`, nama database `keuangan_harian`, nama pengguna `root`, dan password kosong.
+Buka terminal di folder proyek. Jika Python sudah terpasang, jalankan perintah berikut dan biarkan terminal terbuka selama pemakaian.
 
-- Jika akun MySQL sudah memiliki kata sandi, ganti nilai `'password' => ''` pada baris 8. Contohnya `'password' => 'kata_sandi_Anda'`. Pengaturan ini dipakai aplikasi untuk masuk ke MySQL. Perubahan kata sandi akun dilakukan di MySQL.
-- Untuk buku baru, ganti nilai `database` pada baris 6. Gunakan maksimal 64 huruf Latin, angka, atau garis bawah. Simpan file dan buka kembali pemasang. Data buku lama tetap berada di database sebelumnya. Untuk membukanya lagi, kembalikan nilai `database`.
-- Jika Laragon memakai port atau akun lain, sesuaikan `port` pada baris 5 dan `user` pada baris 7.
+```powershell
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-## Mencatat dan membaca transaksi
+Buka [aplikasi melalui Python](http://localhost:8000/). Tekan Ctrl+C di terminal untuk menghentikan server. Gunakan alamat yang sama pada kunjungan berikutnya agar browser membuka buku yang sama.
 
-1. Pilih **Tambah transaksi**. Tentukan jenis, isi keterangan, tanggal, kategori, dan jumlah positif. Untuk Rp 1.250.000, ketik `1250000` atau `1.250.000`. Klik **Simpan transaksi**.
-2. Sesudah tersimpan, aplikasi membuka bulan transaksi tersebut. Tanda tambah dan warna hijau menunjukkan pemasukan. Tanda kurang dan warna koral menunjukkan pengeluaran.
-3. Pilih bulan dan tahun, atau ketik sebagian keterangan, lalu klik **Terapkan**. Ringkasan, grafik, dan riwayat memakai filter yang sama. Pilih **Semua bulan** dan **Semua tahun** untuk membaca saldo sepanjang pencatatan. **Atur ulang** kembali ke bulan berjalan.
-4. Klik ikon pensil untuk mengedit. Klik ikon tempat sampah untuk melihat detail sebelum menghapus. Pilih **Batal** untuk kembali atau **Hapus transaksi** untuk menyelesaikan penghapusan.
-5. Tombol matahari atau bulan di navbar mengubah tema. Urutan klik dari mode otomatis adalah tema kebalikan sistem, tema yang sama dengan sistem, lalu otomatis kembali. Pilihan disimpan di browser. Tombol **Jeda animasi latar** menghentikan gerakan selama halaman terbuka. Jika perangkat memilih pengurangan gerak, animasi langsung mati.
+Jalankan aplikasi melalui HTTP di localhost atau HTTPS. Membuka `index.html` langsung melalui `file://` tidak mendukung service worker dan dapat memblokir modul JavaScript.
 
-## Keputusan penggunaan
+## Pemakaian dan fitur
 
-- Aplikasi memakai satu buku pribadi untuk pemakaian lokal. Semua pengguna yang bisa membuka aplikasi berbagi transaksi yang sama.
-- Waktu awal memakai Asia/Jakarta. Riwayat menampilkan delapan transaksi per halaman, diurutkan dari tanggal terbaru. Untuk tanggal yang sama, catatan yang ditambahkan terakhir muncul lebih dahulu.
-- Jumlah memakai Rupiah bulat antara Rp 1 dan Rp 999.999.999.999 per transaksi. Saldo boleh negatif. Grafik donat mengelompokkan pengeluaran yang sesuai filter. Legenda menampilkan nominal per kategori.
-- Data contoh hanya ditambahkan saat pemasangan pertama dengan kotak contoh dicentang. Membuka dan mengirim pemasang kembali mempertahankan data yang sudah ada.
-- Setiap kategori dapat dipakai untuk kedua jenis transaksi. Jika dua tab mengubah catatan yang sama, aplikasi meminta pemeriksaan data terbaru.
-- Desain memakai font sistem dan panel kaca dengan prioritas pada pencatatan. Di HP, tanggal berada di bawah keterangan agar jumlah dan tombol aksi tetap terbaca.
+- **Hari Ini** menampilkan uang saat ini, pemasukan dan pengeluaran hari ini, serta sisa jatah. Grafik batang menunjukkan tujuh hari terakhir. Ringkasan bulanan mencakup arus uang, rata-rata harian, kategori pengeluaran terbesar, serta grafik donat dan rincian nominal.
+- **Tambah** membuka formulir cepat dengan tanggal lokal hari ini dan jenis pengeluaran. Ketik angka Rupiah, pilih kategori, lalu simpan. Ketuk pensil untuk mengedit atau tempat sampah untuk melihat konfirmasi hapus.
+- **Riwayat** menyaring keterangan, jenis, bulan, dan tahun. Setiap kelompok tanggal menampilkan subtotal bersih transaksi yang cocok dengan filter.
+- **Pengaturan** menyimpan saldo awal, batas harian opsional, dan tema otomatis, terang, atau gelap. Untuk mengosongkan buku, pilih **Hapus semua data**, ketik `HAPUS`, lalu pilih **Hapus permanen**.
+- Di HP, navigasi bawah menyediakan akses langsung ke empat tampilan. Tautan seperti `#/riwayat` juga bisa disimpan dan dimuat ulang.
 
-## Bagian yang bisa kamu ubah sendiri
+### Tangkapan layar
 
-| Yang ingin diubah | Lokasi | Cara mengubah |
-| --- | --- | --- |
-| Nama aplikasi pada navbar dan tab browser | `config.php`, baris 9 | Ganti nilai `judul`. |
-| Judul besar dashboard | `index.php` | Cari elemen `<h1>Ringkasan keuangan</h1>` dan sesuaikan teksnya. |
-| Warna tema terang | `assets/css/style.css`, blok `:root` teratas | Ubah `--bg` untuk latar, `--mesh-a` hingga `--mesh-c` untuk blob, serta `--brand-fill` dan `--on-brand` untuk tombol. |
-| Warna tema gelap | `assets/css/style.css`, dua blok tepat setelah `:root` | Samakan nilai pada `:root[data-tema="gelap"]` dan aturan `prefers-color-scheme: dark` agar mode manual dan otomatis konsisten. |
-| Warna angka dan grafik | `assets/css/style.css` | Gunakan `--income` dan `--expense` untuk teks. Variabel `--chart-0` sampai `--chart-8` mengikuti urutan kategori pada `KATEGORI`. Pertahankan kontras teks terhadap panel. |
-| Lengkung dan kejernihan kaca | `assets/css/style.css`, blok `:root` | Ubah `--radius-panel` (awal 24px), `--radius-control` (13px), dan `--blur-kaca` (20px). Ubah `--glass` untuk transparansi panel. |
-| Zona waktu | `config.php`, baris 10 | Ganti `Asia/Jakarta` dengan `Asia/Makassar` atau `Asia/Jayapura` sesuai kebutuhan. |
+> Tempat tangkapan layar: tambahkan gambar dashboard Hari Ini dan formulir Tambah dari HP di bagian ini.
+
+## Penyimpanan, backup, dan pindah perangkat
+
+Transaksi dan pengaturan disimpan di **localStorage browser ini**. Alamat situs, profil browser, atau perangkat yang berbeda akan membuka buku terpisah. Data tidak tersinkron antarperangkat. Penghapusan data situs, mode privat yang ditutup, atau pembersihan penyimpanan dapat menghilangkan buku. Aplikasi meminta penyimpanan persisten bila tersedia. Browser menentukan apakah permintaan diterima.
+
+1. Di **Pengaturan**, pilih **Ekspor data**. Simpan berkas `keuangan-harian-YYYY-MM-DD.json` di tempat pribadi. Berkas JSON berisi seluruh transaksi dan pengaturan dalam teks yang bisa dibaca.
+2. **Terakhir backup** menunjukkan tanggal aplikasi memulai ekspor. Periksa bahwa berkas benar-benar tersimpan di folder unduhan. Pengingat muncul saat belum pernah ekspor atau sudah lewat 14 hari.
+3. Untuk memulihkan atau memindahkan buku, buka aplikasi pada browser tujuan. Pilih **Impor data** dan buka berkas JSON. Periksa jumlah transaksi dalam cadangan dan buku tujuan sebelum memilih **Pulihkan data**.
+4. Pemulihan mengganti seluruh isi buku tujuan. Ekspor dahulu jika isinya masih dibutuhkan. Berkas rusak, versi yang tidak didukung, ID ganda, kategori asing, dan nilai tidak sah ditolak sebelum data diganti.
+
+Saat browser memblokir penyimpanan atau ruang habis, aplikasi menampilkan pesan dan tidak melaporkan penyimpanan berhasil. Aktifkan izin data situs atau gunakan jendela biasa. Bila buku masih terbaca, gunakan ekspor untuk menyimpan salinannya.
+
+## Memasang di layar utama Android
+
+1. Buka alamat HTTPS aplikasi di Chrome Android saat terhubung. Tunggu halaman selesai dimuat agar service worker dapat menyimpan semua aset.
+2. Buka menu ⋮. Pilih **Instal dan buat pintasan** kemudian **Instal**. Pada beberapa versi, pilih **Tambahkan ke layar utama** atau **Instal aplikasi**. [Panduan Chrome Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=id)
+3. Buka melalui ikon **Keuangan Harian**. Coba muat ulang dengan mode pesawat untuk memeriksa kesiapan offline di perangkat.
+
+## Menerbitkan di GitHub Pages
+
+Setelah pemilik mengunggah kode proyek ke repositori GitHub, pastikan `index.html` berada di tingkat teratas cabang `main`. Simpan cadangan keuangan pribadi di luar repositori.
+
+1. Di repositori, buka **Settings > Pages**.
+2. Pada **Build and deployment**, pilih **Deploy from a branch**.
+3. Pilih **main** dan **/(root)**, lalu klik **Save**.
+4. Tunggu hingga GitHub menampilkan alamat situs. Semua aset menggunakan path relatif agar tetap berfungsi di bawah nama repositori. [Panduan sumber publikasi GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Menerbitkan di Cloudflare Pages
+
+1. Buka **Workers & Pages > Create > Pages**. Pilih **Connect to Git** atau **Import an existing Git repository**, lalu pilih repositori.
+2. Pilih cabang **main**, **Framework preset: None**, kosongkan **Build command**, dan isi **Build output directory** dengan `/`. Biarkan **Root directory** pada pengaturan awal jika `index.html` berada di tingkat teratas repositori.
+3. Klik **Save and Deploy**, lalu buka alamat HTTPS yang diberikan. File `_headers` mengatur kebijakan keamanan dan pemeriksaan cache untuk halaman utama serta service worker. [Panduan HTML statis Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
+
+## Keputusan perhitungan
+
+- **Saldo awal** adalah uang yang dipegang sebelum transaksi pertama. Uang saat ini dihitung dari saldo awal ditambah seluruh pemasukan dan dikurangi seluruh pengeluaran dalam buku.
+- **Hari ini** mengikuti kalender lokal perangkat. Waktu pembuatan menyimpan satu titik waktu yang pasti agar urutan transaksi pada tanggal yang sama tetap konsisten.
+- **Rata-rata bulan ini** adalah total pengeluaran bertanggal bulan berjalan dibagi nomor hari ini, kemudian dibulatkan ke Rupiah terdekat. Hari tanpa transaksi ikut dihitung. Entri bertanggal masa depan tetap mengikuti tanggal yang diisikan.
+- **Batas harian** kosong berarti jatah dinonaktifkan. Pemakaian di bawah 70% berwarna hijau, 70–100% kuning, dan di atas 100% merah. Jika batas terlampaui, nominal selisih juga ditampilkan.
+- Jumlah transaksi adalah bilangan bulat positif hingga Rp 999.999.999.999. Saldo awal minimal Rp 0. Jika pengeluaran terbesar dua kategori sama, urutan kategori bawaan menentukan yang ditampilkan lebih dahulu.
+- Cadangan memakai skema versi 1 dengan batas 5 MiB. Kuota browser dapat lebih kecil. Konversi memulai buku browser baru. Database versi sebelumnya tidak dibaca, diubah, atau dihapus.
 
 ## Fungsi tiap file
 
-| File | Kegunaan |
+| File | Fungsi |
 | --- | --- |
-| `config.php` | Menyimpan pengaturan MySQL, judul aplikasi, dan zona waktu. |
-| `install.php` | Membuat database, tabel transaksi, dan penanda instalasi serta mengisi contoh bila dipilih. |
-| `index.php` | Menampilkan ringkasan, filter, riwayat, dan grafik berdasarkan data MySQL. |
-| `tambah.php` | Membuka formulir dengan nilai awal untuk transaksi baru. |
-| `edit.php` | Memeriksa ID dan membuka formulir untuk transaksi yang dipilih. |
-| `hapus.php` | Menampilkan rincian konfirmasi dan menghapus transaksi setelah menerima POST yang sah. |
-| `includes/db.php` | Membuka koneksi PDO dan menjalankan perintah SQL dengan prepared statement. |
-| `includes/fungsi.php` | Menyiapkan sesi, token CSRF, pesan, penanganan galat, format tanggal, dan format Rupiah. |
-| `includes/form-transaksi.php` | Menampilkan formulir bersama serta memvalidasi dan menyimpan transaksi tambah maupun edit. |
-| `includes/header.php` | Memuat aset lokal dan menampilkan navbar, pengubah tema, serta pesan status. |
-| `includes/footer.php` | Menampilkan kaki halaman dan kontrol animasi. |
-| `assets/css/style.css` | Mengatur tema, panel kaca, grafik, animasi, dan tata letak responsif. |
-| `assets/js/app.js` | Mengatur preferensi tema dan tombol jeda animasi. |
-| `assets/ikon.svg` | Menyimpan ikon antarmuka dan pola garis pada kartu saldo. |
-| `assets/logo.svg` | Menyediakan logo navbar dan ikon tab browser. |
-| `README.md` | Menjelaskan pemasangan, penggunaan, dan penyesuaian aplikasi. |
+| `index.html` | Menyediakan navbar, empat tampilan aplikasi, formulir, dan dialog konfirmasi. |
+| `assets/css/style.css` | Mengatur palet, efek kaca, grafik, tema, ukuran sentuh, dan layout responsif. |
+| `assets/js/app.js` | Menghubungkan navigasi hash, formulir, tema, konfirmasi, ekspor, dan impor. |
+| `assets/js/storage.js` | Menjadi satu pintu akses localStorage, memeriksa revisi antar-tab, dan meminta penyimpanan persisten. |
+| `assets/js/keuangan.js` | Mendefinisikan kategori, struktur buku, validasi, tanggal, format Rupiah, dan fungsi hitung. |
+| `assets/js/tampilan.js` | Menggambar kartu ringkasan, grafik, dan riwayat dari isi buku. |
+| `assets/logo.svg` | Menyediakan logo asli navbar serta ikon tab. |
+| `assets/ikon.svg` | Memuat kumpulan ikon dan ukiran garis untuk kartu saldo. |
+| `assets/ikon-192.png` | Menyediakan ikon instalasi berukuran 192 × 192 piksel. |
+| `assets/ikon-512.png` | Menyediakan ikon instalasi berukuran 512 × 512 piksel. |
+| `assets/ikon-maskable.png` | Menjaga simbol logo tetap terbaca ketika Android memotong bentuk ikon. |
+| `manifest.webmanifest` | Menetapkan nama aplikasi, warna awal, cakupan folder, ikon, dan mode standalone. |
+| `sw.js` | Menyimpan aset aplikasi untuk pemakaian offline dan membersihkan cache versi lama milik aplikasi. |
+| `uji-logika.mjs` | Menjalankan pengujian perhitungan dan validasi tanpa dependensi tambahan. |
+| `.gitignore` | Mengecualikan berkas IDE, log, salinan cadangan, serta ekspor keuangan dari Git. |
+| `.nojekyll` | Meminta GitHub Pages menerbitkan berkas statis secara langsung. |
+| `_headers` | Menetapkan header keamanan dan cache untuk Cloudflare Pages. |
+| `README.md` | Menjelaskan pemakaian, penerbitan, pengujian, dan penyesuaian proyek. |
 
-## Hasil verifikasi
+## Bagian yang bisa kamu ubah sendiri
 
-- Seluruh 11 file PHP lulus `php -l`. Pemeriksaan rute, aset, referensi ikon, log PHP, dan konsol browser juga lulus.
-- PHP dan MySQL Laragon menjalankan dua skenario instalasi, buku kosong dan buku berisi delapan contoh. Pengiriman ulang pemasang mempertahankan jumlah catatan. Pengujian memakai database terpisah agar pilihan awal pengguna tetap tersedia.
-- Tambah, edit, batal hapus, hapus, pencarian, kombinasi filter, paginasi, jumlah maksimum, saldo negatif, validasi, konflik versi, dan penolakan token CSRF yang salah lulus uji. Alur pencatatan dan penghapusan juga berhasil dengan JavaScript mati.
-- Lima halaman diperiksa di Chrome pada lebar 320, 390, 768, 820, 1024, dan 1440 piksel. Halaman muat tanpa gulir horizontal. Tema sistem, penyimpanan tema manual, serta tombol jeda dan pengurangan gerak berhasil diuji.
-- Audit otomatis axe pada tampilan terang dan gelap yang diuji tidak melaporkan pelanggaran WCAG A/AA. Pemeriksaan performa dashboard lulus dan browser hanya meminta aset lokal.
-- Akses Apache melalui `localhost/keuangan-harian` telah diverifikasi. Alias `.test` belum terdaftar pada saat pengujian. Pengujian HP menggunakan emulasi ukuran layar Chrome. Kenyamanan sentuhan dan papan ketik pada HP fisik masih perlu dicoba.
-
-<details>
-<summary>Catatan pemeriksaan desain</summary>
-
-Pemeriksa design-taste-frontend mencatat `GATE: OPEN 34 (rounds used up)`, dengan 22 peringatan dan tanpa pengecualian. Desain mempertahankan ringkasan, filter, serta awal riwayat dalam satu layar desktop, lengkap dengan jarak dalam panel agar angka mudah dibaca.
-
-| Kelompok temuan yang masih terbuka | Rincian |
+| Bagian | Lokasi dan cara mengubah |
 | --- | --- |
-| Tinggi bagian dan jumlah judul | `hero-fill` ×1, `hero-screen` ×2, `section-height` ×2, `section-air` ×1, `one-section` ×2, `one-heading` ×3, `screen-short` ×1, `hero-fold` ×1. Pemeriksa mengharapkan susunan halaman promosi dengan satu bagian per layar. |
-| Tepi, jarak, dan ukuran teks | `container-edges` ×8, `edge-left` ×3, `lines` ×1, `flush` ×4, `heading-scale` ×2. Dashboard memakai kolom berbeda, tabel, dan padding di dalam kartu. |
-| Komposisi dan aksi | `no-visual` ×1 pada riwayat, `cta` ×1 pada grafik, dan `moment-none` ×1 pada halaman. Riwayat berisi tabel aktif dan grafik berfungsi untuk membaca pengeluaran. |
+| Judul aplikasi | Ubah `<title>` dan teks `.brand` di `index.html`. Samakan `name` dan `short_name` di `manifest.webmanifest` untuk ikon Android. |
+| Warna latar dan teks | Ubah `--bg`, `--mesh-a` sampai `--mesh-c`, `--ink`, dan `--brand-fill` di bagian atas `assets/css/style.css`. Samakan kedua blok tema gelap bila mengubah warna gelap. |
+| Warna transaksi | Ubah `--income` dan `--expense`. Pastikan angka tetap terbaca di kedua tema. |
+| Radius dan blur kaca | Ubah `--radius-panel`, `--radius-control`, dan `--blur-kaca` di `assets/css/style.css`. Aturan layar kecil memberi nilai blur lebih ringan. |
+| Kategori | Edit array `KATEGORI` di `assets/js/keuangan.js`. Untuk kategori baru, tambahkan ikon pada `ikonKategori` di `tampilan.js` dan warna `.cat-N` di CSS pada posisi yang sama. Pertahankan nama kategori yang sudah dipakai agar buku dan cadangan lama tetap terbaca. |
+| Cache PWA | Setelah mengubah aset, naikkan `VERSI` di `sw.js`. Tambahkan setiap aset aplikasi baru ke daftar `aset`. Setelah versi baru terunduh, tutup semua tab aplikasi lalu buka kembali. |
 
-</details>
+## Menjalankan pengujian
 
+Node.js hanya diperlukan untuk menjalankan pengujian pengembang. Dari folder proyek, gunakan Node.js 24 dan jalankan `node --test uji-logika.mjs`. Tujuh kelompok pengujian memeriksa buku kosong, saldo, total harian/bulanan, jatah, rata-rata, grafik, pengelompokan, kalender lokal, format Rupiah, dan penolakan cadangan rusak.
+
+Uji browser dilakukan dengan Chrome pada lebar 360, 390, 768, dan 1280 piksel, termasuk rute hash di subfolder, tambah/edit/hapus, filter, ekspor/impor, konfirmasi reset, serta muat ulang dan pencatatan offline. Pemasangan pada HP Android fisik dan publikasi ke akun hosting perlu diperiksa pemilik saat digunakan.
