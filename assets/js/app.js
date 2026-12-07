@@ -1,6 +1,7 @@
 import { KATEGORI, MAKS_FILE, MAKS_RUPIAH, kosong, bacaCadangan, tanggalLokal, tanggalPanjang, perluBackup } from './keuangan.js';
 import { muat, simpan, amati, mintaPersisten } from './storage.js';
 import { dashboard, riwayat } from './tampilan.js';
+import { gerakDikurangi, pasangKilauPointer, perbaruiIndikatorNav, staggerKartu, terapkanGaya, transisiHalaman } from './efek.js';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -14,30 +15,40 @@ let sesiEditor;
 let sesiSetelan;
 let aksiKonfirmasi;
 let timerPesan;
+let timerSembunyi;
+let sudahMuat = false;
+let idSorot = '';
 
 function toast(teks, gagal = false) {
     const wadah = $('toast');
+    clearTimeout(timerPesan);
+    clearTimeout(timerSembunyi);
     wadah.textContent = teks;
     wadah.classList.toggle('bad', gagal);
     wadah.hidden = false;
-    clearTimeout(timerPesan);
-    timerPesan = setTimeout(() => { wadah.hidden = true; }, gagal ? 8500 : 3500);
+    wadah.classList.remove('tampil');
+    void wadah.offsetWidth;
+    wadah.classList.add('tampil');
+    timerPesan = setTimeout(() => {
+        wadah.classList.remove('tampil');
+        timerSembunyi = setTimeout(() => { wadah.hidden = true; }, gerakDikurangi() ? 0 : 320);
+    }, gagal ? 8500 : 3500);
 }
 function peringatan() {
     $('masalah').textContent = keadaan.galat;
     $('masalah').hidden = !keadaan.galat;
 }
-function tema() {
-    const pilihan = keadaan.buku.pengaturan.tema;
+function tema(pratinjau = null) {
+    const sumber = pratinjau || keadaan.buku.pengaturan;
+    terapkanGaya(sumber, sistem.matches);
+    const pilihan = sumber.tema;
     const manual = pilihan === 'gelap' || pilihan === 'terang';
-    root.dataset.tema = manual ? pilihan : sistem.matches ? 'gelap' : 'terang';
     const tombol = document.querySelector('button[data-tema]');
     const temaSistem = sistem.matches ? 'gelap' : 'terang';
     const kebalikan = sistem.matches ? 'terang' : 'gelap';
     tombol.dataset.lanjut = manual ? (pilihan === kebalikan ? temaSistem : 'otomatis') : kebalikan;
     tombol.title = 'Tema ' + pilihan + '. Gunakan tema ' + tombol.dataset.lanjut;
     tombol.setAttribute('aria-label', tombol.title);
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
 }
 function statusBackup() {
     const akhir = keadaan.buku.pengaturan.terakhirBackup;
@@ -52,22 +63,27 @@ function isiSetelan() {
     f.saldoAwal.setCustomValidity('');
     f.batasHarian.setCustomValidity('');
     f.tema.value = p.tema;
+    f.kaca.value = p.kaca;
+    f.latar.value = p.latar;
     sesiSetelan = keadaan;
     statusBackup();
 }
-function gambar(isiForm = true) {
+function gambar(isiForm = true, bukaBaru = false) {
     tanggal = tanggalLokal();
     tema();
     peringatan();
-    if (tampilan === 'hari-ini') dashboard(keadaan.buku, tanggal);
-    if (tampilan === 'riwayat') riwayat(keadaan.buku, tanggal);
+    const sorot = idSorot;
+    idSorot = '';
+    if (tampilan === 'hari-ini') dashboard(keadaan.buku, tanggal, { bukaBaru, idSorot: sorot });
+    if (tampilan === 'riwayat') riwayat(keadaan.buku, tanggal, { idSorot: sorot });
     if (tampilan === 'pengaturan') {
         if (isiForm) isiSetelan(); else statusBackup();
     }
 }
-async function tulis(buku, asal, pemulihan = false) {
+async function tulis(buku, asal, pemulihan = false, sorotId = '') {
     if (asal.galat && !pemulihan) throw new Error(asal.galat);
     keadaan = await simpan(buku, asal.revisi);
+    if (sorotId) idSorot = sorotId;
     gambar();
 }
 function pesanForm(form, pesan) {
@@ -145,23 +161,40 @@ function rute() {
     const hash = location.hash.slice(2);
     const tambah = hash === 'tambah';
     const edit = hash.startsWith('edit/');
+    const dialogTerbuka = $('konfirmasi').open || $('editor').open;
     if ($('konfirmasi').open) $('konfirmasi').close();
     if ($('editor').open) $('editor').close();
     const tujuan = tambah || edit ? tampilan : ['riwayat', 'pengaturan'].includes(hash) ? hash : 'hari-ini';
     if (!tambah && !edit && hash !== tujuan) history.replaceState(null, '', '#/' + tujuan);
+
+    const gantiHalaman = !sudahMuat || tujuan !== tampilan;
+    const pakaiTransisi = sudahMuat && tujuan !== tampilan && !tambah && !edit && !dialogTerbuka;
     tampilan = tujuan;
-    for (const view of document.querySelectorAll('.view')) view.hidden = view.id !== tujuan;
-    for (const a of document.querySelectorAll('nav a')) {
+
+    for (const a of document.querySelectorAll('.desktop-nav a')) {
+        if (a.hash === '#/' + tujuan) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+    }
+    for (const a of document.querySelectorAll('.bottom-nav a')) {
         if (a.hash === '#/' + (tambah || edit ? 'tambah' : tujuan)) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
     }
-    gambar();
+    perbaruiIndikatorNav();
+
+    const perbaruiDOM = () => {
+        for (const view of document.querySelectorAll('.view')) view.hidden = view.id !== tujuan;
+        gambar(true, gantiHalaman && !tambah && !edit);
+        if (gantiHalaman && !tambah && !edit) staggerKartu($(tujuan));
+        if (!tambah && !edit) {
+            document.title = $(tujuan).querySelector('h1').textContent + ' · ' + judulAplikasi;
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            $('utama').focus({ preventScroll: true });
+        }
+    };
+
+    transisiHalaman(perbaruiDOM, pakaiTransisi);
+    sudahMuat = true;
     if (tambah || edit) bukaEditor(edit ? hash.slice(5) : null);
-    else {
-        document.title = $(tujuan).querySelector('h1').textContent + ' · ' + judulAplikasi;
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        $('utama').focus({ preventScroll: true });
-    }
 }
 $('editor').addEventListener('cancel', e => { e.preventDefault(); pindah(sesiEditor.kembali); });
 document.querySelectorAll('[data-tutup]').forEach(b => b.addEventListener('click', () => pindah(sesiEditor.kembali)));
@@ -181,7 +214,9 @@ $('transaksi').addEventListener('submit', async e => {
         const buku = structuredClone(asal.buku);
         if (transaksi) buku.transaksi[buku.transaksi.findIndex(t => t.id === transaksi.id)] = baru;
         else buku.transaksi.push(baru);
-        await tulis(buku, asal);
+        if (asal.galat) throw new Error(asal.galat);
+        keadaan = await simpan(buku, asal.revisi);
+        idSorot = baru.id;
         pindah('hari-ini');
         toast(transaksi ? 'Perubahan transaksi tersimpan.' : 'Transaksi berhasil ditambahkan.');
     } catch (err) { pesanForm(form, err.message); }
@@ -218,9 +253,13 @@ $('tindak').addEventListener('submit', async e => {
         return;
     }
     $('setuju').disabled = true;
-    try { await aksiKonfirmasi(); $('konfirmasi').close(); }
-    catch (err) { pesanForm(f, err.message); }
-    finally { $('setuju').disabled = false; }
+    try {
+        await aksiKonfirmasi();
+        if ($('konfirmasi').open) $('konfirmasi').close();
+    } catch (err) {
+        if ($('konfirmasi').open) pesanForm(f, err.message);
+        else toast(err.message, true);
+    } finally { $('setuju').disabled = false; }
 });
 $('utama').addEventListener('click', e => {
     const tombol = e.target.closest('[data-edit], [data-hapus]');
@@ -231,6 +270,13 @@ $('utama').addEventListener('click', e => {
     if (t) konfirmasi('Hapus transaksi ini?', t.keterangan + ' · ' + tanggalPanjang(t.tanggal), 'Hapus transaksi', async () => {
         const buku = structuredClone(asal.buku);
         buku.transaksi = buku.transaksi.filter(item => item.id !== t.id);
+        $('konfirmasi').close();
+        const selector = '.view:not([hidden]) .transaction[data-id="' + CSS.escape(t.id) + '"]';
+        const baris = document.querySelector(selector);
+        if (baris && !gerakDikurangi()) {
+            baris.classList.add('keluar');
+            await new Promise(r => setTimeout(r, 280));
+        }
         await tulis(buku, asal);
         toast('Transaksi dihapus.');
     });
@@ -238,13 +284,23 @@ $('utama').addEventListener('click', e => {
 $('filter').addEventListener('input', () => riwayat(keadaan.buku, tanggal));
 $('filter').addEventListener('reset', () => setTimeout(() => riwayat(keadaan.buku, tanggal), 0));
 $('filter').addEventListener('submit', e => e.preventDefault());
+$('pengaturan').addEventListener('change', e => {
+    if (!['tema', 'kaca', 'latar'].includes(e.target.name)) return;
+    const f = $('setelan').elements;
+    tema({ tema: f.tema.value, kaca: f.kaca.value, latar: f.latar.value });
+});
 $('setelan').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.currentTarget.elements;
     try {
         const buku = structuredClone(sesiSetelan.buku);
-        Object.assign(buku.pengaturan, { saldoAwal: nilaiUang(f.saldoAwal, 0), tema: f.tema.value,
-            batasHarian: f.batasHarian.value === '' ? null : nilaiUang(f.batasHarian, 1) });
+        Object.assign(buku.pengaturan, {
+            saldoAwal: nilaiUang(f.saldoAwal, 0),
+            tema: f.tema.value,
+            kaca: f.kaca.value,
+            latar: f.latar.value,
+            batasHarian: f.batasHarian.value === '' ? null : nilaiUang(f.batasHarian, 1)
+        });
         await tulis(buku, sesiSetelan);
         toast('Pengaturan tersimpan.');
     } catch (err) { toast(err.message, true); }
@@ -254,7 +310,12 @@ document.querySelector('button[data-tema]').addEventListener('click', async e =>
     buku.pengaturan.tema = e.currentTarget.dataset.lanjut;
     try { await tulis(buku, keadaan); } catch (err) { toast(err.message, true); }
 });
-sistem.addEventListener('change', tema);
+sistem.addEventListener('change', () => {
+    if (tampilan === 'pengaturan') {
+        const f = $('setelan').elements;
+        tema({ tema: f.tema.value, kaca: f.kaca.value, latar: f.latar.value });
+    } else tema();
+});
 const gerak = document.querySelector('.gerak');
 root.dataset.gerak = 'aktif';
 gerak.addEventListener('click', () => {
@@ -311,6 +372,7 @@ amati(() => { keadaan = muat(); gambar(tampilan !== 'pengaturan'); });
 function periksaHari() { if (tanggal !== tanggalLokal()) gambar(false); }
 window.addEventListener('focus', periksaHari);
 setInterval(periksaHari, 30000);
+pasangKilauPointer();
 rute();
 mintaPersisten();
 if ('serviceWorker' in navigator) {

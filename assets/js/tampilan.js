@@ -1,4 +1,5 @@
 import { KATEGORI, kelompokTanggal, perluBackup, ringkasan, rupiah, tanggalPanjang, tujuhHari } from './keuangan.js';
+import { animasiAngka, animasiMeter } from './efek.js';
 
 const $ = id => document.getElementById(id);
 const ikonKategori = ['food', 'bus', 'bag', 'bill', 'music', 'book', 'wallet', 'work', 'dots'];
@@ -18,12 +19,13 @@ function kosong(pertama) {
         + '</strong>' + (pertama ? '<a class="text-link" href="#/tambah">Tambah transaksi ' + ikon('plus') + '</a>' : '') + '</div>';
 }
 
-function daftar(transaksi, bukuKosong) {
+function daftar(transaksi, bukuKosong, idSorot = '') {
     if (!transaksi.length) return kosong(bukuKosong);
     return '<ul class="rows">' + transaksi.map(t => {
         const masuk = t.jenis === 'pemasukan';
         const k = KATEGORI.indexOf(t.kategori);
-        return '<li class="transaction"><div class="entry"><span class="cat-icon cat-' + k + '">' + ikon(ikonKategori[k] || 'dots')
+        const kelas = t.id === idSorot ? 'transaction baru' : 'transaction';
+        return '<li class="' + kelas + '" data-id="' + aman(t.id) + '"><div class="entry"><span class="cat-icon cat-' + k + '">' + ikon(ikonKategori[k] || 'dots')
             + '</span><div><strong>' + aman(t.keterangan) + '</strong><small>' + aman(t.kategori) + '</small></div></div>'
             + '<strong class="nominal ' + (masuk ? 'income' : 'expense') + '"><span class="sr-only">' + t.jenis + ' </span>'
             + (masuk ? '+' : '−') + rupiah(t.jumlah) + '</strong><div class="actions">'
@@ -32,15 +34,15 @@ function daftar(transaksi, bukuKosong) {
     }).join('') + '</ul>';
 }
 
-function mingguan(transaksi, hari) {
+function mingguan(transaksi, hari, bukaBaru) {
     const data = tujuhHari(transaksi, hari);
     const maks = Math.max(1, ...data.map(t => t.jumlah));
     const format = t => singkat.format(new Date(t + 'T12:00:00'));
     $('rentang').textContent = format(data[0].tanggal) + ' – ' + format(hari);
-    $('jumlah-minggu').textContent = rupiah(data.reduce((n, t) => n + t.jumlah, 0));
+    animasiAngka($('jumlah-minggu'), data.reduce((n, t) => n + t.jumlah, 0), bukaBaru);
     const batang = data.map((t, i) => {
         const tinggi = 47 * t.jumlah / maks;
-        return '<rect class="batang" x="' + (i * 50 + 14) + '" y="' + (51 - tinggi) + '" width="22" height="' + tinggi + '" rx="3"/>';
+        return '<rect class="batang" x="' + (i * 50 + 14) + '" y="' + (51 - tinggi) + '" width="22" height="' + tinggi + '" rx="4"/>';
     }).join('');
     $('minggu').innerHTML = '<svg class="plot" viewBox="0 0 350 54" preserveAspectRatio="none" role="img" aria-label="'
         + data.map(t => format(t.tanggal) + ' ' + rupiah(t.jumlah)).join(', ') + '"><path d="M0 4H350 M0 27H350 M0 51H350"/>'
@@ -62,34 +64,41 @@ function bulanan(s) {
         ['Rata-rata per hari', rupiah(s.rata)], ['Kategori terbesar', s.kategori[0]?.nama || 'Belum ada']];
     $('ringkasan-bulan').innerHTML = '<dl class="month-detail">' + rincian.map(([label, nilai]) => '<div><dt>' + label + '</dt><dd>' + aman(nilai) + '</dd></div>').join('')
         + '</dl><div class="donut" role="img" aria-label="Pengeluaran bulan ini dalam ' + s.kategori.length
-        + ' kategori"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="48"/>'
-        + lingkaran + '</svg><div aria-hidden="true"><strong>' + s.kategori.length + '</strong><small>kategori</small></div></div><ul class="legend">' + legenda + '</ul>';
+        + ' kategori"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><mask id="sapu-donat"><circle class="donat-sapu" cx="60" cy="60" r="48" pathLength="100"/></mask></defs><circle class="track" cx="60" cy="60" r="48"/><g mask="url(#sapu-donat)">'
+        + lingkaran + '</g></svg><div aria-hidden="true"><strong>' + s.kategori.length + '</strong><small>kategori</small></div></div><ul class="legend">' + legenda + '</ul>';
 }
 
-export function dashboard(buku, hari) {
+export function dashboard(buku, hari, opsi = {}) {
+    const { bukaBaru = false, idSorot = '' } = opsi;
     const s = ringkasan(buku, hari);
     $('tanggal-hari').textContent = tanggalPanjang(hari);
-    $('saldo').textContent = rupiah(s.saldo);
-    $('keluar').textContent = rupiah(s.harian.pengeluaran);
-    $('masuk').textContent = rupiah(s.harian.pemasukan);
+    animasiAngka($('saldo'), s.saldo, bukaBaru);
+    animasiAngka($('keluar'), s.harian.pengeluaran, bukaBaru);
+    animasiAngka($('masuk'), s.harian.pemasukan, bukaBaru);
+    const wadahJatah = $('jatah');
     if (s.sisa === null) {
-        $('jatah').innerHTML = '<a class="text-link" href="#/pengaturan">Atur batas harian ' + ikon('right') + '</a>';
+        wadahJatah.innerHTML = '<a class="text-link" href="#/pengaturan">Atur batas harian ' + ikon('right') + '</a>';
     } else {
         const batas = buku.pengaturan.batasHarian;
-        $('jatah').innerHTML = '<strong class="metric-value">' + rupiah(s.sisa) + '</strong><progress class="' + s.tingkat
-            + '" max="' + batas + '" value="' + Math.min(batas, s.harian.pengeluaran) + '" aria-label="Pemakaian batas harian"></progress>'
+        const pakai = Math.min(batas, s.harian.pengeluaran);
+        wadahJatah.innerHTML = '<strong class="metric-value" id="nilai-jatah"></strong>'
+            + '<div class="meter ' + s.tingkat + '" role="progressbar" aria-label="Pemakaian batas harian" aria-valuemin="0" aria-valuemax="'
+            + batas + '" aria-valuenow="' + pakai + '"><span class="meter-isi"></span></div>'
             + '<small>' + (s.sisa < 0 ? 'Melebihi batas ' + rupiah(-s.sisa) : 'Dari batas ' + rupiah(batas)) + '</small>';
+        animasiAngka($('nilai-jatah'), s.sisa, bukaBaru, wadahJatah);
+        animasiMeter(wadahJatah, pakai / batas, bukaBaru);
     }
     const grup = kelompokTanggal(buku.transaksi.filter(t => t.tanggal === hari));
-    $('daftar-hari').innerHTML = daftar(grup[0]?.transaksi || [], !buku.transaksi.length);
-    mingguan(buku.transaksi, hari);
+    $('daftar-hari').innerHTML = daftar(grup[0]?.transaksi || [], !buku.transaksi.length, idSorot);
+    mingguan(buku.transaksi, hari, bukaBaru);
     bulanan(s);
     const ingat = $('ingat-backup');
     ingat.hidden = !perluBackup(buku.pengaturan.terakhirBackup, hari);
     ingat.querySelector('span').textContent = buku.pengaturan.terakhirBackup ? 'Sudah lebih dari 14 hari sejak ekspor terakhir.' : 'Buku ini belum pernah dicadangkan.';
 }
 
-export function riwayat(buku, hari) {
+export function riwayat(buku, hari, opsi = {}) {
+    const { idSorot = '' } = opsi;
     const f = $('filter').elements;
     const dulu = f.tahun.value;
     const tahun = [...new Set([hari.slice(0, 4), ...buku.transaksi.map(t => t.tanggal.slice(0, 4))])].sort().reverse();
@@ -102,5 +111,5 @@ export function riwayat(buku, hari) {
         && t.keterangan.toLocaleLowerCase('id').includes(cari));
     $('daftar-riwayat').innerHTML = baris.length ? kelompokTanggal(baris).map(g => '<section class="glass ledger grup">'
         + '<div class="panel-title"><h2>' + tanggalPanjang(g.tanggal) + '</h2><small>Subtotal ' + rupiah(g.pemasukan - g.pengeluaran)
-        + '</small></div>' + daftar(g.transaksi, false) + '</section>').join('') : '<section class="glass">' + kosong(!buku.transaksi.length) + '</section>';
+        + '</small></div>' + daftar(g.transaksi, false, idSorot) + '</section>').join('') : '<section class="glass">' + kosong(!buku.transaksi.length) + '</section>';
 }
