@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#eaf2f4">
+    <meta name="theme-color" content="#e3f0f4">
     <meta name="description" content="Catat pemasukan dan pengeluaran harian, pantau sisa jatah, dan simpan buku keuangan di perangkat sendiri.">
     <title>Pencatat Keuangan Harian</title>
     <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
@@ -14,11 +14,28 @@
 </head>
 <body>
 <a class="skip" href="#utama">Langsung ke isi</a>
-<div class="atmosfer" aria-hidden="true"></div>
+<!-- Filter SVG untuk gaya kaca Clear. Dipanggil lewat backdrop-filter: url(#refraksi) hanya di browser Chromium. -->
+<svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <filter id="refraksi" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="2" seed="11" result="riak"/>
+        <feGaussianBlur in="riak" stdDeviation="3" result="riak-halus"/>
+        <feFlood flood-color="#808080" x="9%" y="14%" width="82%" height="72%" result="tengah"/>
+        <feGaussianBlur in="tengah" stdDeviation="9" x="0" y="0" width="100%" height="100%" result="tengah-lembut"/>
+        <feComposite in="tengah-lembut" in2="riak-halus" operator="over" result="peta"/>
+        <feDisplacementMap in="SourceGraphic" in2="peta" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+</svg>
+<!-- Latar hidup: gradien mesh, blob warna, dan bentuk geometris di beberapa kedalaman. -->
+<div class="atmosfer" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <span class="blob b4"></span><span class="blob b5"></span><span class="blob b6"></span>
+    <span class="bentuk s1"></span><span class="bentuk s2"></span><span class="bentuk s3"></span><span class="bentuk s4"></span><span class="bentuk s5"></span>
+</div>
 <div class="wrap">
     <header class="top glass">
         <a class="brand" href="#/hari-ini"><img src="./assets/logo.svg" width="36" height="36" alt=""><span>Pencatat Keuangan Harian</span></a>
-        <nav class="desktop-nav" aria-label="Navigasi utama"><a class="nav-link" href="#/hari-ini"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#grid"/></svg><span>Hari Ini</span></a>
+        <nav class="desktop-nav" aria-label="Navigasi utama"><span class="nav-indikator" aria-hidden="true"></span>
+<a class="nav-link" href="#/hari-ini"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#grid"/></svg><span>Hari Ini</span></a>
 <a class="nav-link" href="#/riwayat"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#list"/></svg><span>Riwayat</span></a>
 <a class="nav-link" href="#/pengaturan"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#filter"/></svg><span>Pengaturan</span></a></nav>
         <button class="icon-btn theme" type="button" data-tema aria-label="Ganti tema"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#sun"/></svg><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#moon"/></svg></button>
@@ -55,10 +72,14 @@
         <section id="riwayat" class="view" hidden>
             <div class="heading"><div><p class="kicker"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#book"/></svg> Buku transaksi</p><h1>Riwayat</h1></div><a class="btn primary tambah-desktop" href="#/tambah"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#plus"/></svg><span>Tambah transaksi</span></a></div>
             <form id="filter" class="glass filters">
+                <fieldset class="segmen segmen-filter"><legend class="sr-only">Jenis transaksi</legend><span class="segmen-indikator" aria-hidden="true"></span>
+                    <label class="segmen-item"><input type="radio" name="jenis" value="" checked><span>Semua</span></label>
+                    <label class="segmen-item"><input type="radio" name="jenis" value="pemasukan"><span>Pemasukan</span></label>
+                    <label class="segmen-item"><input type="radio" name="jenis" value="pengeluaran"><span>Pengeluaran</span></label>
+                </fieldset>
                 <label class="search">Cari keterangan<span class="search-field"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#search"/></svg><input type="search" name="cari" placeholder="Cari keterangan transaksi" maxlength="160"></span></label>
                 <label>Bulan<select name="bulan"><option value="">Semua bulan</option></select></label>
                 <label>Tahun<select name="tahun"><option value="">Semua tahun</option></select></label>
-                <label>Jenis<select name="jenis"><option value="">Semua jenis</option><option value="pengeluaran">Pengeluaran</option><option value="pemasukan">Pemasukan</option></select></label>
                 <button class="btn" type="reset">Atur ulang</button>
             </form>
             <div id="daftar-riwayat"></div>
@@ -66,13 +87,32 @@
         <section id="pengaturan" class="view" hidden>
             <div class="heading"><div><p class="kicker"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#filter"/></svg> Buku pribadi</p><h1>Pengaturan</h1></div></div>
             <div class="settings-grid">
-                <section class="glass form-card"><h2>Saldo dan tampilan</h2>
+                <section class="glass form-card"><h2>Saldo dan batas</h2>
                     <form id="setelan" class="fields">
                         <label>Saldo awal (Rp)<input name="saldoAwal" inputmode="numeric" data-uang required maxlength="15"><small>Uang yang kamu pegang sebelum transaksi pertama.</small></label>
                         <label>Batas harian (Rp)<input name="batasHarian" inputmode="numeric" data-uang maxlength="15" placeholder="Tanpa batas"><small>Kosongkan untuk menonaktifkan jatah harian.</small></label>
-                        <label>Tema<select name="tema"><option value="otomatis">Otomatis mengikuti perangkat</option><option value="terang">Terang</option><option value="gelap">Gelap</option></select></label>
                         <button class="btn primary" type="submit"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#check"/></svg> Simpan pengaturan</button>
                     </form>
+                </section>
+                <!-- Kontrol di kartu ini milik formulir #setelan lewat atribut form, jadi tersimpan bersama saldo. -->
+                <section class="glass form-card tampilan-card"><h2>Tampilan</h2>
+                    <div class="fields">
+                        <label>Tema<select name="tema" form="setelan"><option value="otomatis">Otomatis mengikuti perangkat</option><option value="terang">Terang</option><option value="gelap">Gelap</option></select></label>
+                        <fieldset><legend>Gaya kaca</legend><div class="tiles">
+                            <label class="tile"><input type="radio" name="kaca" value="otomatis" form="setelan"><span><i class="contoh contoh-otomatis" aria-hidden="true"></i><b>Otomatis</b><small>Clear bila didukung</small></span></label>
+                            <label class="tile"><input type="radio" name="kaca" value="frosted" form="setelan"><span><i class="contoh contoh-frosted" aria-hidden="true"></i><b>Frosted</b><small>Buram berbutir</small></span></label>
+                            <label class="tile"><input type="radio" name="kaca" value="clear" form="setelan"><span><i class="contoh contoh-clear" aria-hidden="true"></i><b>Clear</b><small>Bening membias</small></span></label>
+                            <label class="tile"><input type="radio" name="kaca" value="blur" form="setelan"><span><i class="contoh contoh-blur" aria-hidden="true"></i><b>Blur</b><small>Lembut hangat</small></span></label>
+                        </div><small id="info-kaca" class="info-kaca"></small></fieldset>
+                        <fieldset><legend>Tema latar</legend><div class="tiles">
+                            <label class="tile"><input type="radio" name="latar" value="lautan" form="setelan"><span><i class="contoh latar-lautan" aria-hidden="true"></i><b>Lautan</b></span></label>
+                            <label class="tile"><input type="radio" name="latar" value="hutan" form="setelan"><span><i class="contoh latar-hutan" aria-hidden="true"></i><b>Hutan</b></span></label>
+                            <label class="tile"><input type="radio" name="latar" value="senja" form="setelan"><span><i class="contoh latar-senja" aria-hidden="true"></i><b>Senja</b></span></label>
+                            <label class="tile"><input type="radio" name="latar" value="malam" form="setelan"><span><i class="contoh latar-malam" aria-hidden="true"></i><b>Malam</b></span></label>
+                        </div></fieldset>
+                        <small>Pilihan langsung dipratinjau. Tekan simpan agar tetap dipakai.</small>
+                        <button class="btn primary" type="submit" form="setelan"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#check"/></svg> Simpan tampilan</button>
+                    </div>
                 </section>
                 <section class="glass form-card"><h2>Cadangan data</h2>
                     <p>Data hanya ada di browser ini dan bisa hilang jika data situs dihapus. Simpan berkas cadangan untuk memulihkan atau memindahkan buku.</p>
@@ -87,17 +127,18 @@
     </main>
     <footer class="foot"><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#book"/></svg> Buku keuangan pribadi</span><button class="gerak" type="button">Jeda animasi latar</button><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#drive"/></svg> Penyimpanan lokal</span></footer>
 </div>
-<nav class="bottom-nav glass" aria-label="Navigasi seluler"><a class="mobile-link" href="#/hari-ini"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#grid"/></svg><span>Hari Ini</span></a>
+<nav class="bottom-nav glass" aria-label="Navigasi seluler"><span class="nav-indikator" aria-hidden="true"></span>
+<a class="mobile-link" href="#/hari-ini"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#grid"/></svg><span>Hari Ini</span></a>
 <a class="mobile-link" href="#/riwayat"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#list"/></svg><span>Riwayat</span></a>
-<a class="mobile-link" href="#/tambah"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#plus"/></svg><span>Tambah</span></a>
+<a class="mobile-link tambah" href="#/tambah"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#plus"/></svg><span>Tambah</span></a>
 <a class="mobile-link" href="#/pengaturan"><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#filter"/></svg><span>Pengaturan</span></a></nav>
 <!-- Dialog bawaan menyediakan fokus keyboard, tombol Escape, dan lapisan modal. -->
 <dialog id="editor" class="sheet glass" aria-labelledby="judul-editor">
     <div class="sheet-head"><h2 id="judul-editor">Tambah transaksi</h2><button type="button" class="icon-btn" data-tutup aria-label="Tutup formulir">×</button></div>
     <form id="transaksi" class="fields">
-        <fieldset><legend>Jenis transaksi</legend><div class="choices">
-        <label class="choice expense"><input type="radio" name="jenis" value="pengeluaran" checked><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#expense"/></svg> Pengeluaran</span></label>
-        <label class="choice income"><input type="radio" name="jenis" value="pemasukan"><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#income"/></svg> Pemasukan</span></label></div></fieldset>
+        <fieldset><legend>Jenis transaksi</legend><div class="choices segmen"><span class="segmen-indikator" aria-hidden="true"></span>
+        <label class="choice segmen-item expense"><input type="radio" name="jenis" value="pengeluaran" checked><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#expense"/></svg> Pengeluaran</span></label>
+        <label class="choice segmen-item income"><input type="radio" name="jenis" value="pemasukan"><span><svg class="ikon" aria-hidden="true"><use href="./assets/ikon.svg#income"/></svg> Pemasukan</span></label></div></fieldset>
         <label>Jumlah (Rp)<input type="text" name="jumlah" inputmode="numeric" data-uang required maxlength="15" placeholder="0"></label>
         <label>Keterangan<input name="keterangan" maxlength="160" required placeholder="Misalnya, makan siang"></label>
         <fieldset><legend>Kategori</legend><div class="chips" id="chips"></div></fieldset>
@@ -114,6 +155,6 @@
         <div class="form-actions"><button type="button" class="btn" data-batal>Batal</button><button type="submit" id="setuju" class="btn primary"></button></div>
     </form>
 </dialog>
-<p role="status" id="toast" hidden></p>
+<p role="status" id="toast" class="toast glass" hidden></p>
 </body>
 </html>

@@ -1,14 +1,20 @@
-// Model buku versi 1. Semua perhitungan juga bisa dijalankan di Node tanpa browser.
+// Model buku versi 2. Semua perhitungan juga bisa dijalankan di Node tanpa browser.
+// Versi 2 menambah pilihan tampilan (gaya kaca dan tema latar). Buku versi 1 dimigrasikan otomatis.
+export const VERSI = 2;
 export const KATEGORI = ['Makan', 'Transport', 'Belanja', 'Tagihan', 'Hiburan', 'Pendidikan', 'Uang Saku', 'Gaji', 'Lainnya'];
 export const JENIS = ['pengeluaran', 'pemasukan'];
 export const TEMA = ['otomatis', 'terang', 'gelap'];
+export const KACA = ['otomatis', 'frosted', 'clear', 'blur'];
+export const LATAR = ['lautan', 'hutan', 'senja', 'malam'];
+const KUNCI_PENGATURAN_V1 = ['saldoAwal', 'batasHarian', 'tema', 'terakhirBackup'];
 export const MAKS_RUPIAH = 999_999_999_999;
 export const MAKS_FILE = 5 * 1024 * 1024;
 const angka = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 const namaTanggal = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function kosong() {
-    return { versi: 1, transaksi: [], pengaturan: { saldoAwal: 0, batasHarian: null, tema: 'otomatis', terakhirBackup: null } };
+    return { versi: VERSI, transaksi: [], pengaturan: { saldoAwal: 0, batasHarian: null, tema: 'otomatis', terakhirBackup: null,
+        kaca: 'otomatis', latar: 'lautan' } };
 }
 
 export function rupiah(n) {
@@ -97,14 +103,15 @@ function waktuValid(s) {
     return !Number.isNaN(d.valueOf()) && d.toISOString() === s;
 }
 export function validasiBuku(b) {
-    if (!cocok(b, ['versi', 'transaksi', 'pengaturan']) || b.versi !== 1 || !Array.isArray(b.transaksi)) {
+    if (!cocok(b, ['versi', 'transaksi', 'pengaturan']) || b.versi !== VERSI || !Array.isArray(b.transaksi)) {
         throw new Error('Struktur atau versi cadangan tidak dikenali.');
     }
     const p = b.pengaturan;
-    if (!cocok(p, ['saldoAwal', 'batasHarian', 'tema', 'terakhirBackup'])
+    if (!cocok(p, [...KUNCI_PENGATURAN_V1, 'kaca', 'latar'])
         || !uangValid(p.saldoAwal, 0) || !(p.batasHarian === null || uangValid(p.batasHarian, 1))
-        || !TEMA.includes(p.tema) || !(p.terakhirBackup === null || tanggalValid(p.terakhirBackup))) {
-        throw new Error('Pengaturan buku tidak valid. Periksa saldo, batas harian, tema, dan tanggal backup.');
+        || !TEMA.includes(p.tema) || !(p.terakhirBackup === null || tanggalValid(p.terakhirBackup))
+        || !KACA.includes(p.kaca) || !LATAR.includes(p.latar)) {
+        throw new Error('Pengaturan buku tidak valid. Periksa saldo, batas harian, tema, gaya kaca, latar, dan tanggal backup.');
     }
     const ids = new Set();
     let akumulasi = p.saldoAwal;
@@ -122,8 +129,13 @@ export function validasiBuku(b) {
     }
     return b;
 }
+// Buku versi 1 (tanpa pilihan tampilan) diberi nilai tampilan bawaan, lalu diperiksa seperti biasa.
+export function migrasi(isi) {
+    if (isi?.versi !== 1 || !cocok(isi.pengaturan, KUNCI_PENGATURAN_V1)) return isi;
+    return { ...isi, versi: VERSI, pengaturan: { ...isi.pengaturan, kaca: 'otomatis', latar: 'lautan' } };
+}
 export function bacaCadangan(teks) {
     let isi;
     try { isi = JSON.parse(teks); } catch { throw new Error('Berkas ini bukan JSON yang valid.'); }
-    return validasiBuku(isi);
+    return validasiBuku(migrasi(isi));
 }

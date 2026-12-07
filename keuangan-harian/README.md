@@ -27,9 +27,30 @@ Jalankan aplikasi melalui HTTP di localhost atau HTTPS. Membuka `index.html` lan
 
 - **Hari Ini** menampilkan uang saat ini, pemasukan dan pengeluaran hari ini, serta sisa jatah. Grafik batang menunjukkan tujuh hari terakhir. Ringkasan bulanan mencakup arus uang, rata-rata harian, kategori pengeluaran terbesar, serta grafik donat dan rincian nominal.
 - **Tambah** membuka formulir cepat dengan tanggal lokal hari ini dan jenis pengeluaran. Ketik angka Rupiah, pilih kategori, lalu simpan. Ketuk pensil untuk mengedit atau tempat sampah untuk melihat konfirmasi hapus.
-- **Riwayat** menyaring keterangan, jenis, bulan, dan tahun. Setiap kelompok tanggal menampilkan subtotal bersih transaksi yang cocok dengan filter.
-- **Pengaturan** menyimpan saldo awal, batas harian opsional, dan tema otomatis, terang, atau gelap. Untuk mengosongkan buku, pilih **Hapus semua data**, ketik `HAPUS`, lalu pilih **Hapus permanen**.
-- Di HP, navigasi bawah menyediakan akses langsung ke empat tampilan. Tautan seperti `#/riwayat` juga bisa disimpan dan dimuat ulang.
+- **Riwayat** menyaring keterangan, jenis (lewat tombol pil **Semua / Pemasukan / Pengeluaran**), bulan, dan tahun. Setiap kelompok tanggal menampilkan subtotal bersih transaksi yang cocok dengan filter.
+- **Pengaturan** menyimpan saldo awal, batas harian opsional, mode terang/gelap, tiga **Gaya kaca** (**Frosted**, **Clear**, **Blur**, atau **Otomatis**), serta empat **Tema latar** (**Lautan**, **Hutan**, **Senja**, **Malam**) dengan pratinjau langsung. Untuk mengosongkan buku, pilih **Hapus semua data**, ketik `HAPUS`, lalu pilih **Hapus permanen**.
+- Di HP, navigasi kapsul melayang di bawah layar menyediakan akses langsung ke empat tampilan dengan indikator aktif yang meluncur. Tautan seperti `#/riwayat` juga bisa disimpan dan dimuat ulang.
+
+## Gaya Liquid Glass
+
+Seluruh permukaan antarmuka menggunakan satu sistem komponen kaca di bagian atas `assets/css/style.css` tanpa library atau aset eksternal:
+
+- **Tiga karakter kaca**:
+  - **Frosted**: blur kuat (`30px`), opasitas lebih tinggi, dengan lapisan tekstur butiran halus berbasis SVG `feTurbulence` (`assets/noise.svg`).
+  - **Clear**: kaca bening beropasitas rendah dengan efek **refraksi (bias cahaya) di tepi kaca** memakai filter SVG inline (`feTurbulence` + `feDisplacementMap`, `#refraksi`) pada `backdrop-filter`.
+  - **Blur**: blur sedang yang lembut dengan rona hangat tanpa butiran.
+  - **Otomatis** (bawaan): memilih **Clear** bila refraksi didukung dan perangkat memadai, atau **Blur** sebagai fallback.
+- **Catatan dukungan browser untuk Clear**: Efek `backdrop-filter: url(#refraksi)` saat ini **hanya dijalankan penuh oleh browser berbasis Chromium** (Chrome, Edge, Brave, Opera, Android WebView). Pada Firefox dan Safari, aplikasi mendeteksi keterbatasan tersebut secara otomatis dan beralih ke kaca blur halus sehingga panel tetap terbaca dan tidak rusak.
+- **Variabel CSS utama yang mudah diubah** (di blok `:root` bagian paling atas `assets/css/style.css`):
+  - **Blur & kejernihan**: `--kaca-blur` (kartu), `--kaca-blur-melayang` (navbar, bottom nav, dialog, toast), `--skala-blur` (pengali layar kecil/perangkat hemat daya), `--kaca-saturasi`, dan `--kaca-terang`.
+  - **Opasitas & permukaan**: `--kaca-rgb` (warna dasar kaca dalam format `R, G, B`), `--kaca-alfa` (ketebalan kartu `0`–`1`), `--kaca-alfa-melayang`, `--isi-halus` dan `--isi-kuat` (latar input, chip, dan baris transaksi tanpa menumpuk `backdrop-filter`), serta `--indikator` (kapsul aktif navigasi/pil).
+  - **Pantulan tepi & kilau**: `--rim-terang`, `--rim-redup`, `--rim-bawah` (gradien bingkai kaca), `--kilau` (highlight tepi atas), `--kilau-pointer` (sorotan mengikuti kursor di desktop), dan `--kilau-sapu` (sapuan cahaya tombol).
+  - **Warna & latar hidup**: `--bg`, `--mesh-a` s.d. `--mesh-c`, `--blob-1` s.d. `--blob-6`, serta `--bentuk-1` s.d. `--bentuk-3`. Empat tema latar (**Lautan**, **Hutan**, **Senja**, **Malam**) masing-masing memiliki pasangan mode terang dan gelap dengan kontras teks minimal WCAG AA.
+  - **Radius & kecepatan animasi**: `--radius-panel`, `--radius-besar`, `--radius-pill`, `--durasi-cepat`, `--durasi-sedang`, `--durasi-lambat`, `--durasi-angka` (count-up angka ringkasan, maks 600ms), `--jeda-stagger` (jeda kemunculan berurutan antar kartu), `--ease-pegas`, dan `--kecepatan-latar` (pengali durasi gerak blob latar).
+- **Keputusan performa & aksesibilitas**:
+  - Setiap kartu hanya memakai **satu lapisan `backdrop-filter`**; elemen di dalamnya (input, chip kategori, baris transaksi, segmented control) memakai warna semi-transparan ringan tanpa blur bertumpuk agar tetap mulus di HP.
+  - Pada perangkat dengan `navigator.hardwareConcurrency <= 4` atau `navigator.deviceMemory <= 4`, aplikasi otomatis mengaktifkan mode ringan (`data-ringan="ya"`): menurunkan skala blur, mengurangi jumlah blob latar, dan memilih **Blur ringan** saat gaya kaca disetel ke **Otomatis**.
+  - Pengaturan sistem `prefers-reduced-motion` mematikan animasi latar berulang dan transisi pegas (menyisakan pudar singkat), sedangkan `prefers-reduced-transparency` dan `prefers-contrast: more` mengubah panel kaca menjadi permukaan hampir solid dengan garis tepi tegas.
 
 ### Tangkapan layar
 
@@ -74,20 +95,22 @@ Setelah pemilik mengunggah kode proyek ke repositori GitHub, pastikan `index.htm
 - **Rata-rata bulan ini** adalah total pengeluaran bertanggal bulan berjalan dibagi nomor hari ini, kemudian dibulatkan ke Rupiah terdekat. Hari tanpa transaksi ikut dihitung. Entri bertanggal masa depan tetap mengikuti tanggal yang diisikan.
 - **Batas harian** kosong berarti jatah dinonaktifkan. Pemakaian di bawah 70% berwarna hijau, 70–100% kuning, dan di atas 100% merah. Jika batas terlampaui, nominal selisih juga ditampilkan.
 - Jumlah transaksi adalah bilangan bulat positif hingga Rp 999.999.999.999. Saldo awal minimal Rp 0. Jika pengeluaran terbesar dua kategori sama, urutan kategori bawaan menentukan yang ditampilkan lebih dahulu.
-- Cadangan memakai skema versi 1 dengan batas 5 MiB. Kuota browser dapat lebih kecil. Konversi memulai buku browser baru. Database versi sebelumnya tidak dibaca, diubah, atau dihapus.
+- Cadangan memakai skema versi 2 (menambahkan pilihan `kaca` dan `latar` pada `pengaturan`) dengan batas 5 MiB. Data tersimpan maupun berkas cadangan JSON versi 1 tetap diterima dan dimigrasikan otomatis ke versi 2 tanpa mengubah transaksi. Kuota browser dapat lebih kecil. Konversi memulai buku browser baru. Database versi sebelumnya tidak dibaca, diubah, atau dihapus.
 
 ## Fungsi tiap file
 
 | File | Fungsi |
 | --- | --- |
-| `index.html` | Menyediakan navbar, empat tampilan aplikasi, formulir, dan dialog konfirmasi. |
-| `assets/css/style.css` | Mengatur palet, efek kaca, grafik, tema, ukuran sentuh, dan layout responsif. |
-| `assets/js/app.js` | Menghubungkan navigasi hash, formulir, tema, konfirmasi, ekspor, dan impor. |
+| `index.html` | Menyediakan filter SVG refraksi, latar atmosfer, navbar kapsul, tampilan aplikasi, formulir, dan dialog konfirmasi. |
+| `assets/css/style.css` | Mengatur variabel Liquid Glass, tiga gaya kaca, empat tema latar, animasi pegas, aksesibilitas, dan layout responsif. |
+| `assets/js/app.js` | Menghubungkan navigasi hash, pratinjau tampilan, formulir, tema, konfirmasi, ekspor, dan impor. |
+| `assets/js/efek.js` | Mengelola deteksi refraksi Chromium dan perangkat hemat daya, indikator navigasi meluncur, transisi halaman, count-up angka, dan sorotan pointer. |
 | `assets/js/storage.js` | Menjadi satu pintu akses localStorage, memeriksa revisi antar-tab, dan meminta penyimpanan persisten. |
-| `assets/js/keuangan.js` | Mendefinisikan kategori, struktur buku, validasi, tanggal, format Rupiah, dan fungsi hitung. |
-| `assets/js/tampilan.js` | Menggambar kartu ringkasan, grafik, dan riwayat dari isi buku. |
+| `assets/js/keuangan.js` | Mendefinisikan kategori, skema buku versi 2 beserta migrasi versi 1, validasi, tanggal, format Rupiah, dan fungsi hitung. |
+| `assets/js/tampilan.js` | Menggambar kartu ringkasan, meter batas harian, grafik batang/donat beranimasi, dan daftar riwayat dari isi buku. |
 | `assets/logo.svg` | Menyediakan logo asli navbar serta ikon tab. |
 | `assets/ikon.svg` | Memuat kumpulan ikon dan ukiran garis untuk kartu saldo. |
+| `assets/noise.svg` | Menyediakan tekstur butiran halus berbasis SVG `feTurbulence` untuk gaya kaca Frosted. |
 | `assets/ikon-192.png` | Menyediakan ikon instalasi berukuran 192 × 192 piksel. |
 | `assets/ikon-512.png` | Menyediakan ikon instalasi berukuran 512 × 512 piksel. |
 | `assets/ikon-maskable.png` | Menjaga simbol logo tetap terbaca ketika Android memotong bentuk ikon. |
@@ -104,14 +127,14 @@ Setelah pemilik mengunggah kode proyek ke repositori GitHub, pastikan `index.htm
 | Bagian | Lokasi dan cara mengubah |
 | --- | --- |
 | Judul aplikasi | Ubah `<title>` dan teks `.brand` di `index.html`. Samakan `name` dan `short_name` di `manifest.webmanifest` untuk ikon Android. |
-| Warna latar dan teks | Ubah `--bg`, `--mesh-a` sampai `--mesh-c`, `--ink`, dan `--brand-fill` di bagian atas `assets/css/style.css`. Samakan kedua blok tema gelap bila mengubah warna gelap. |
+| Warna latar dan teks | Ubah `--bg`, `--mesh-a` sampai `--mesh-c`, `--blob-1` sampai `--blob-6`, `--ink`, dan `--brand-fill` di bagian atas `assets/css/style.css`. Samakan blok tema gelap bila mengubah warna gelap. |
 | Warna transaksi | Ubah `--income` dan `--expense`. Pastikan angka tetap terbaca di kedua tema. |
-| Radius dan blur kaca | Ubah `--radius-panel`, `--radius-control`, dan `--blur-kaca` di `assets/css/style.css`. Aturan layar kecil memberi nilai blur lebih ringan. |
+| Radius, blur, dan gerak kaca | Ubah `--radius-panel`, `--kaca-blur`, `--kaca-alfa`, dan `--durasi-sedang` / `--durasi-lambat` di bagian atas `assets/css/style.css`. |
 | Kategori | Edit array `KATEGORI` di `assets/js/keuangan.js`. Untuk kategori baru, tambahkan ikon pada `ikonKategori` di `tampilan.js` dan warna `.cat-N` di CSS pada posisi yang sama. Pertahankan nama kategori yang sudah dipakai agar buku dan cadangan lama tetap terbaca. |
 | Cache PWA | Setelah mengubah aset, naikkan `VERSI` di `sw.js`. Tambahkan setiap aset aplikasi baru ke daftar `aset`. Setelah versi baru terunduh, tutup semua tab aplikasi lalu buka kembali. |
 
 ## Menjalankan pengujian
 
-Node.js hanya diperlukan untuk menjalankan pengujian pengembang. Dari folder proyek, gunakan Node.js 24 dan jalankan `node --test uji-logika.mjs`. Tujuh kelompok pengujian memeriksa buku kosong, saldo, total harian/bulanan, jatah, rata-rata, grafik, pengelompokan, kalender lokal, format Rupiah, dan penolakan cadangan rusak.
+Node.js hanya diperlukan untuk menjalankan pengujian pengembang. Dari folder proyek, gunakan Node.js 24 dan jalankan `node --test uji-logika.mjs`. Delapan kelompok pengujian memeriksa buku kosong, saldo, total harian/bulanan, jatah, rata-rata, grafik, pengelompokan, kalender lokal, format Rupiah, penolakan cadangan rusak, serta migrasi otomatis buku versi 1 ke versi 2.
 
 Uji browser dilakukan dengan Chrome pada lebar 360, 390, 768, dan 1280 piksel, termasuk rute hash di subfolder, tambah/edit/hapus, filter, ekspor/impor, konfirmasi reset, serta muat ulang dan pencatatan offline. Pemasangan pada HP Android fisik dan publikasi ke akun hosting perlu diperiksa pemilik saat digunakan.

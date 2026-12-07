@@ -1,12 +1,13 @@
 // Setiap folder memiliki cache sendiri. Naikkan VERSI setelah mengubah aset aplikasi.
-const VERSI = 'v1';
+const VERSI = 'v2';
 const scope = new URL(self.registration.scope);
 const awalan = 'keuangan-harian:' + scope.pathname + ':';
 const namaCache = awalan + VERSI;
 const aset = [
     './index.html', './manifest.webmanifest', './sw.js', './assets/css/style.css',
-    './assets/js/app.js', './assets/js/storage.js', './assets/js/tampilan.js', './assets/js/keuangan.js',
-    './assets/logo.svg', './assets/ikon.svg', './assets/ikon-192.png', './assets/ikon-512.png', './assets/ikon-maskable.png'
+    './assets/js/app.js', './assets/js/efek.js', './assets/js/storage.js', './assets/js/tampilan.js', './assets/js/keuangan.js',
+    './assets/logo.svg', './assets/ikon.svg', './assets/noise.svg',
+    './assets/ikon-192.png', './assets/ikon-512.png', './assets/ikon-maskable.png'
 ];
 const alamat = aset.map(path => new URL(path, scope).href);
 const daftar = new Set(alamat);

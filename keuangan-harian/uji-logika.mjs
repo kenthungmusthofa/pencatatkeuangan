@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kosong, ringkasan, tujuhHari, kelompokTanggal, total, rupiah, tanggalLokal, tanggalValid,
-    bacaCadangan, validasiBuku, perluBackup, MAKS_RUPIAH } from './assets/js/keuangan.js';
+    bacaCadangan, validasiBuku, perluBackup, migrasi, MAKS_RUPIAH } from './assets/js/keuangan.js';
 
 // Transaksi sintetis hanya hidup selama pengujian Node.
 function transaksi(n, jumlah, tanggal, jenis = 'pengeluaran', kategori = 'Makan') {
@@ -83,9 +83,22 @@ test('tolak berkas rusak dan versi tak dikenal sebelum penggantian data', () => 
         b => b.transaksi[0].tanggal = '2023-02-29', b => b.transaksi[0].dibuat = '2024-02-30T01:00:00.000Z',
         b => b.transaksi[0].jenis = 'transfer', b => b.transaksi[0].kategori = 'asing',
         b => b.transaksi[0].keterangan = ' ', b => delete b.transaksi[0].dibuat,
-        b => b.transaksi[0].tambahan = 1]) {
+        b => b.transaksi[0].tambahan = 1, b => b.pengaturan.kaca = 'kabur', b => b.pengaturan.latar = 'gurun',
+        b => delete b.pengaturan.kaca, b => b.versi = 1]) {
         const b = bukuUji();
         ubah(b);
         assert.throws(() => validasiBuku(b));
     }
+});
+test('buku versi 1 dimigrasikan ke versi 2 tanpa mengubah transaksi', () => {
+    const b = bukuUji();
+    const lama = { versi: 1, transaksi: b.transaksi, pengaturan: { saldoAwal: 200000, batasHarian: 100000, tema: 'gelap', terakhirBackup: null } };
+    const baru = bacaCadangan(JSON.stringify(lama));
+    assert.equal(baru.versi, 2);
+    assert.deepEqual(baru.transaksi, b.transaksi);
+    assert.deepEqual(baru.pengaturan, { ...lama.pengaturan, kaca: 'otomatis', latar: 'lautan' });
+    assert.equal(ringkasan(baru, '2024-03-02').saldo, 180000);
+    // Versi 1 yang strukturnya rusak tetap ditolak, bukan dipaksa lolos migrasi.
+    assert.throws(() => bacaCadangan(JSON.stringify({ ...lama, pengaturan: { ...lama.pengaturan, asing: 1 } })));
+    assert.equal(migrasi(null), null);
 });
