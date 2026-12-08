@@ -1,5 +1,5 @@
 // Setiap folder memiliki cache sendiri. Naikkan VERSI setelah mengubah aset aplikasi.
-const VERSI = 'v3';
+const VERSI = 'v4';
 const scope = new URL(self.registration.scope);
 const awalan = 'keuangan-harian:' + scope.pathname + ':';
 const namaCache = awalan + VERSI;
