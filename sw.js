@@ -1,5 +1,6 @@
 // Setiap folder memiliki cache sendiri. Naikkan VERSI setelah mengubah aset aplikasi.
-const VERSI = 'v5';
+// Guardrail: scripts/cek-versi-sw.mjs gagal bila aset berubah tanpa VERSI naik.
+const VERSI = 'v6';
 const scope = new URL(self.registration.scope);
 const awalan = 'keuangan-harian:' + scope.pathname + ':';
 const namaCache = awalan + VERSI;
@@ -7,7 +8,9 @@ const aset = [
     './', './manifest.webmanifest', './assets/css/style.css',
     './assets/js/app.js', './assets/js/efek.js', './assets/js/storage.js', './assets/js/tampilan.js', './assets/js/keuangan.js',
     './assets/logo.svg', './assets/ikon.svg', './assets/noise.svg',
-    './assets/ikon-192.png', './assets/ikon-512.png', './assets/ikon-maskable.png'
+    './assets/ikon-192.png'
+    // ikon-512.png dan ikon-maskable.png sengaja tidak di-precache:
+    // hanya dibutuhkan browser saat install dari manifest, bukan saat aplikasi berjalan.
 ];
 const alamat = aset.map(path => new URL(path, scope).href);
 const daftar = new Set(alamat);
