@@ -1,6 +1,6 @@
 // Setiap folder memiliki cache sendiri. Naikkan VERSI setelah mengubah aset aplikasi.
 // Guardrail: scripts/cek-versi-sw.mjs gagal bila aset berubah tanpa VERSI naik.
-const VERSI = 'v7';
+const VERSI = 'v8';
 const scope = new URL(self.registration.scope);
 const awalan = 'keuangan-harian:' + scope.pathname + ':';
 const namaCache = awalan + VERSI;

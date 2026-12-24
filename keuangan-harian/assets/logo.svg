@@ -1,1 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><defs><linearGradient id="b" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#389eb3"/><stop offset="1" stop-color="#16516c"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="12" fill="url(#b)"/><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><path d="m8 22 12-7 12 7-12 7z" opacity=".65"/><path d="m8 18 12-7 12 7-12 7z" fill="#367e92"/><path d="m8 26 12 7 12-7" opacity=".8"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="pkfBg" x1="4" y1="4" x2="60" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19c99e"/>
+      <stop offset="52%" stop-color="#0d7463"/>
+      <stop offset="100%" stop-color="#063432"/>
+    </linearGradient>
+    <radialGradient id="pkfGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(48 13) rotate(135) scale(28)">
+      <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pkfRim" x1="3" y1="3" x2="61" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="pkfWallet" x1="12" y1="23" x2="50" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#ccfbf1" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="pkfCoin" x1="30" y1="10" x2="48" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tile Dasar Emerald-Jade Liquid Glass -->
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#pkfBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#pkfGlow)"/>
+  <rect x="2.6" y="2.6" width="58.8" height="58.8" rx="16.4" stroke="url(#pkfRim)" stroke-width="1.25"/>
+
+  <!-- Lembar Kartu Saldo & Koin Rupiah (Rp) yang Masuk ke Dompet -->
+  <rect x="15.5" y="14.5" width="23" height="15" rx="4.2" transform="rotate(-8 15.5 14.5)" fill="#99f6e4" fill-opacity="0.34" stroke="#ffffff" stroke-opacity="0.48" stroke-width="1.1"/>
+  <circle cx="39.5" cy="18.8" r="8.2" fill="url(#pkfCoin)" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.25"/>
+  <!-- Monogram Rp presisi -->
+  <path d="M35.2 21.8V15.8H37.7C38.7 15.8 39.3 16.3 39.3 17.2C39.3 18.1 38.7 18.6 37.7 18.6H35.2M37.5 18.6L39.4 21.8" stroke="#78350f" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41.1 17.6V23.1M41.1 18.3C41.5 17.8 42 17.6 42.6 17.6C43.5 17.6 44.1 18.3 44.1 19.4C44.1 20.5 43.5 21.2 42.6 21.2C42 21.2 41.5 21 41.1 20.5" stroke="#78350f" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Badan Dompet Kaca Utama -->
+  <rect x="12" y="23.5" width="39" height="26.5" rx="7.5" fill="url(#pkfWallet)"/>
+
+  <!-- Grafik Bar Harian Naik di Dalam Dompet -->
+  <rect x="17.5" y="38.8" width="4.2" height="6.2" rx="1.8" fill="#0d7463" fill-opacity="0.45"/>
+  <rect x="23.8" y="34.8" width="4.2" height="10.2" rx="1.8" fill="#0d7463" fill-opacity="0.72"/>
+  <rect x="30.1" y="30.2" width="4.2" height="14.8" rx="1.8" fill="#0f766e"/>
+
+  <!-- Pengait Kapsul Dompet Kanan -->
+  <rect x="39.5" y="31.8" width="13.5" height="10" rx="5" fill="#073b3a" stroke="#99f6e4" stroke-width="1.3"/>
+  <circle cx="44.5" cy="36.8" r="2.1" fill="#6ee7b7"/>
+</svg>
