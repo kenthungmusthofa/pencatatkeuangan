@@ -1,5 +1,5 @@
 import { KATEGORI, MAKS_FILE, MAKS_RUPIAH, kosong, bacaCadangan, tanggalLokal, tanggalPanjang, perluBackup } from './keuangan.js';
-import { muat, simpan, amati, mintaPersisten } from './storage.js';
+import { muat, simpan, amati, mintaPersisten, statusPersisten } from './storage.js';
 import { dashboard, riwayat } from './tampilan.js';
 import { gerakDikurangi, pasangKilauPointer, perbaruiIndikatorNav, staggerKartu, terapkanGaya, transisiHalaman } from './efek.js';
 
@@ -54,6 +54,17 @@ function statusBackup() {
     const akhir = keadaan.buku.pengaturan.terakhirBackup;
     $('backup-status').textContent = 'Terakhir backup: ' + (akhir ? tanggalPanjang(akhir) : 'belum pernah')
         + (perluBackup(akhir, tanggal) ? '. Ekspor buku untuk menyimpan cadangan.' : '.');
+    statusPenyimpanan();
+}
+async function statusPenyimpanan() {
+    const el = $('storage-status');
+    if (!el) return;
+    const persisten = await statusPersisten();
+    el.textContent = persisten === null
+        ? 'Penyimpanan: tidak didukung browser ini, rajin ekspor ya.'
+        : persisten
+            ? 'Penyimpanan: persisten, browser tidak menghapus data tanpa izinmu.'
+            : 'Penyimpanan: best-effort, browser bisa menghapus data saat ruang sempit, rajin ekspor ya.';
 }
 function isiSetelan() {
     const p = keadaan.buku.pengaturan;
@@ -80,9 +91,17 @@ function gambar(isiForm = true, bukaBaru = false) {
         if (isiForm) isiSetelan(); else statusBackup();
     }
 }
+let sudahMintaPersisten = false;
 async function tulis(buku, asal, pemulihan = false, sorotId = '') {
     if (asal.galat && !pemulihan) throw new Error(asal.galat);
     keadaan = await simpan(buku, asal.revisi);
+    // Minta penyimpanan persisten setelah ada aktivitas tersimpan, bukan tiap load:
+    // sinyal engagement membuat browser lebih mungkin menyetujui, dan prompt
+    // (mis. Firefox) muncul dalam konteks yang jelas. Cukup sekali per sesi.
+    if (!sudahMintaPersisten) {
+        sudahMintaPersisten = true;
+        mintaPersisten().then(() => { if (tampilan === 'pengaturan') statusPenyimpanan(); });
+    }
     if (sorotId) idSorot = sorotId;
     gambar();
 }
@@ -338,8 +357,14 @@ $('ekspor').addEventListener('click', async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    try { await tulis(buku, asal); toast('Ekspor dimulai. Simpan berkas JSON cadangan.'); }
-    catch (err) { toast('Ekspor dimulai, tetapi tanggal backup gagal disimpan. ' + err.message, true); }
+    // Tanggal backup baru dicatat setelah pengguna memastikan berkasnya tersimpan,
+    // agar unduhan yang batal/gagal tidak mereset pengingat 14 hari.
+    konfirmasi('Berkas sudah tersimpan?',
+        'Unduhan cadangan ' + a.download + ' sudah dimulai. Tanggal backup hanya dicatat bila berkasnya benar-benar tersimpan.',
+        'Sudah tersimpan', async () => {
+            await tulis(buku, asal);
+            toast('Backup tercatat. Simpan berkas JSON cadangan di tempat pribadi.');
+        });
 });
 $('impor').onclick = () => $('berkas').click();
 $('berkas').addEventListener('change', async e => {
@@ -374,7 +399,6 @@ window.addEventListener('focus', periksaHari);
 setInterval(periksaHari, 30000);
 pasangKilauPointer();
 rute();
-mintaPersisten();
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => toast('Mode offline belum siap. Muat ulang saat terhubung.', true));
 }

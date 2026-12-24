@@ -39,7 +39,21 @@ export function amati(perbarui) {
     window.addEventListener('storage', e => { if (e.key === KUNCI || e.key === null) perbarui(); });
 }
 
+// Membaca status tanpa memunculkan prompt: true = persisten, false = best-effort,
+// null = browser tidak mendukung Storage API.
+export async function statusPersisten() {
+    try {
+        if (!navigator.storage?.persisted) return null;
+        return await navigator.storage.persisted();
+    } catch { return null; }
+}
+
+// Meminta penyimpanan persisten; mengembalikan hasil akhirnya (true/false/null).
+// Cek persisted() dulu agar tidak meminta ulang bila sudah persisten.
 export async function mintaPersisten() {
-    try { await navigator.storage?.persist?.(); }
-    catch { /* Browser dapat menolak. Ekspor tetap tersedia sebagai cadangan. */ }
+    try {
+        if (!navigator.storage?.persist) return null;
+        if (await statusPersisten()) return true;
+        return await navigator.storage.persist();
+    } catch { return null; /* Browser dapat menolak. Ekspor tetap tersedia sebagai cadangan. */ }
 }
